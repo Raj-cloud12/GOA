@@ -1,0 +1,2658 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HH Goa 2026 | ID & PFP Frame Generator</title>
+    
+    <!-- Google Fonts: Space Grotesk and Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- React, ReactDOM, Babel, html-to-image, canvas-confetti, heic2any via CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <!-- HEIC / HEIF image conversion for iPhone photos -->
+    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+
+    <style>
+      /* Base resets and configuration */
+      :root {
+        --bg-dark: #031008; /* Deepest black-green for best contrast */
+        --bg-card: rgba(253, 251, 231, 0.05); /* Frosted glass */
+        --text-light: #fdfbe7;
+        --text-muted: rgba(253, 251, 231, 0.5);
+        --pink: #ff0066;
+        --pink-hover: #e6005c;
+        --yellow: #ffd700;
+        --cyan: #00f0ff;
+        
+        --font-heading: 'Outfit', sans-serif;
+        --font-mono: 'Space Grotesk', sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background-color: var(--bg-dark);
+        color: var(--text-light);
+        font-family: var(--font-mono);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background-attachment: fixed;
+        overflow-x: hidden;
+        position: relative;
+      }
+
+      /* Fullscreen Interactive Background Canvas */
+      .bg-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      /* Custom Scrollbars */
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.2);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 0, 102, 0.3);
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--pink);
+      }
+
+      /* App Container Layout */
+      .app-container {
+        max-width: 1200px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        z-index: 10;
+      }
+
+      /* Header Styling */
+      .app-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+        animation: fadeInDown 0.6s ease-out;
+      }
+
+      .app-header h1 {
+        font-family: var(--font-heading);
+        font-weight: 800;
+        font-size: 2.8rem;
+        letter-spacing: -0.03em;
+        background: linear-gradient(135deg, #ffd700, #ff0066, #00f0ff, #a855f7);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        animation: textShimmer 4s infinite linear;
+        background-size: 200% auto;
+      }
+
+      .app-header p {
+        color: var(--text-muted);
+        font-size: 1.1rem;
+      }
+
+      /* Main Content Grid */
+      .main-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 2.5rem;
+        align-items: start;
+      }
+
+      @media (max-width: 900px) {
+        .main-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Editor Form Panel */
+      .panel-editor {
+        background: rgba(253, 251, 231, 0.03);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(253, 251, 231, 0.08);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      }
+
+      .section-title {
+        font-family: var(--font-heading);
+        font-size: 1.4rem;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        border-left: 4px solid var(--pink);
+        padding-left: 0.8rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      /* Toggle Segment Button Styles */
+      .segment-control {
+        display: flex;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(253, 251, 231, 0.1);
+        padding: 4px;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+      }
+
+      .segment-btn {
+        flex-grow: 1;
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        padding: 0.9rem;
+        font-family: var(--font-heading);
+        font-weight: 800;
+        font-size: 1rem;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+      }
+
+      .segment-btn:hover {
+        color: var(--text-light);
+      }
+
+      .segment-btn.active {
+        background: var(--pink);
+        color: white;
+        box-shadow: 0 4px 15px rgba(255, 0, 102, 0.35);
+      }
+
+      /* Layout Button Group */
+      .layout-selector {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.5rem;
+        margin-bottom: 2rem;
+      }
+
+      .layout-btn {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(253, 251, 231, 0.08);
+        color: var(--text-muted);
+        padding: 0.8rem 0.5rem;
+        border-radius: 10px;
+        font-family: var(--font-mono);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        text-transform: uppercase;
+        font-size: 0.85rem;
+      }
+
+      .layout-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-light);
+        border-color: rgba(253, 251, 231, 0.2);
+      }
+
+      .layout-btn.active {
+        background: var(--pink);
+        border-color: var(--pink);
+        color: #fff;
+        box-shadow: 0 4px 15px rgba(255, 0, 102, 0.4);
+      }
+
+      /* Theme Selector Styles */
+      .theme-selector {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.8rem;
+        margin-bottom: 2rem;
+      }
+
+      .theme-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 1rem;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 2px solid rgba(253, 251, 231, 0.08);
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .theme-btn:hover {
+        border-color: rgba(253, 251, 231, 0.2);
+        transform: translateY(-2px);
+      }
+
+      .theme-btn.active {
+        border-color: var(--pink);
+        box-shadow: 0 0 15px rgba(255, 0, 102, 0.25);
+      }
+
+      .theme-btn-title {
+        font-weight: 700;
+        font-size: 0.95rem;
+        margin-bottom: 0.4rem;
+        color: var(--text-light);
+        z-index: 1;
+      }
+
+      .theme-btn-preview {
+        width: 100%;
+        height: 8px;
+        border-radius: 4px;
+        z-index: 1;
+      }
+
+      /* Sticker Selection Panel */
+      .stickers-selector {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.8rem;
+        margin-bottom: 2rem;
+      }
+
+      .sticker-toggle-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.8rem 1rem;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(253, 251, 231, 0.08);
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+      }
+
+      .sticker-toggle-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-light);
+      }
+
+      .sticker-toggle-btn.active {
+        background: rgba(255, 0, 102, 0.15);
+        border-color: var(--pink);
+        color: var(--text-light);
+        box-shadow: inset 0 0 10px rgba(255, 0, 102, 0.2);
+      }
+
+      /* Accordion Member Forms */
+      .member-accordion {
+        border: 1px solid rgba(253, 251, 231, 0.08);
+        border-radius: 12px;
+        margin-bottom: 1rem;
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.2);
+      }
+
+      .member-accordion-header {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.1rem 1.5rem;
+        background: transparent;
+        border: none;
+        color: var(--text-light);
+        font-family: var(--font-heading);
+        font-weight: 600;
+        font-size: 1.05rem;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .member-accordion-header:hover {
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .member-accordion-header.active {
+        background: rgba(255, 0, 102, 0.04);
+        border-bottom: 1px solid rgba(255, 0, 102, 0.08);
+      }
+
+      .member-accordion-content {
+        padding: 1.5rem;
+      }
+
+      /* Form inputs & helper elements */
+      .form-group {
+        margin-bottom: 1.2rem;
+      }
+
+      .form-row {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 1rem;
+      }
+
+      label {
+        display: block;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 0.4rem;
+        letter-spacing: 0.05em;
+      }
+
+      input[type="text"], select {
+        width: 100%;
+        padding: 0.8rem 1rem;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(253, 251, 231, 0.12);
+        border-radius: 8px;
+        color: var(--text-light);
+        font-family: var(--font-mono);
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+      }
+
+      input[type="text"]:focus, select:focus {
+        outline: none;
+        border-color: var(--pink);
+        box-shadow: 0 0 10px rgba(255, 0, 102, 0.15);
+        background: rgba(0, 0, 0, 0.6);
+      }
+
+      .random-btn {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(253, 251, 231, 0.08);
+        color: var(--text-light);
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        height: 42px;
+        align-self: end;
+        gap: 0.4rem;
+      }
+
+      .random-btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: var(--pink);
+      }
+
+      /* Image Upload Container */
+      .upload-btn-wrapper {
+        margin-bottom: 1.2rem;
+        position: relative;
+      }
+
+      .file-input {
+        display: none;
+      }
+
+      .file-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        width: 100%;
+        padding: 0.9rem;
+        border: 1px dashed rgba(253, 251, 231, 0.25);
+        border-radius: 8px;
+        cursor: pointer;
+        background: rgba(0, 0, 0, 0.1);
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+      }
+
+      .file-label:hover {
+        border-color: var(--pink);
+        background: rgba(255, 0, 102, 0.02);
+      }
+
+      /* iPhone HEIC Conversion Loader styling */
+      .converting-loader {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.8);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--pink);
+        font-weight: 600;
+      }
+
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid transparent;
+        border-top-color: var(--pink);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      /* Image Cropper Styling */
+      .cropper-wrapper {
+        margin-top: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+      }
+
+      .cropper-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+        max-height: 240px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #000;
+        border: 1px solid rgba(253, 251, 231, 0.1);
+      }
+
+      .cropper-image {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        user-select: none;
+      }
+
+      .cropper-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        gap: 0.6rem;
+      }
+
+      .placeholder-icon {
+        opacity: 0.4;
+        animation: pulse 2s infinite ease-in-out;
+      }
+
+      .cropper-overlay {
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.6);
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        pointer-events: none;
+      }
+
+      .drag-hint {
+        font-size: 0.75rem;
+        color: #fff;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .zoom-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        background: rgba(0, 0, 0, 0.3);
+        padding: 0.6rem 1rem;
+        border-radius: 8px;
+      }
+
+      .zoom-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: none;
+        color: var(--text-light);
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+      }
+
+      .zoom-btn:hover {
+        background: rgba(255, 255, 255, 0.15);
+      }
+
+      .zoom-slider {
+        flex-grow: 1;
+        height: 4px;
+        border-radius: 2px;
+        outline: none;
+        accent-color: var(--pink);
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .zoom-percent {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        min-width: 35px;
+        text-align: right;
+      }
+
+      /* Action Controls Panel */
+      .panel-preview {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+        position: sticky;
+        top: 2rem;
+      }
+
+      /* 3D perspective wrapper to allow card tilting */
+      .badge-outer-container {
+        perspective: 1200px;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        z-index: 10;
+      }
+
+      /* The Badge Item */
+      .goa-badge {
+        width: 380px;
+        aspect-ratio: 0.64;
+        background-color: #0b1a11;
+        border: 4px solid var(--border-color);
+        border-radius: 16px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+        user-select: none;
+        transition: transform 0.1s ease, box-shadow 0.3s ease;
+        transform-style: preserve-3d;
+      }
+
+      /* Format: PFP Frame (Square) */
+      .goa-badge.format-pfp {
+        aspect-ratio: 1; /* Pure square for profile picture */
+        border-radius: 24px;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* Futuristic holographic shine overlay on hover */
+      .badge-shine {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.08) 0%, transparent 60%);
+        pointer-events: none;
+        mix-blend-mode: overlay;
+        z-index: 99;
+      }
+
+      .badge-cyber-grid {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-image: 
+          linear-gradient(to right, rgba(253, 251, 231, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(253, 251, 231, 0.03) 1px, transparent 1px);
+        background-size: 20px 20px;
+        pointer-events: none;
+      }
+
+      /* Theme configurations */
+      .theme-sunset {
+        background: linear-gradient(180deg, #1f0f2d 0%, #150820 100%);
+        border-color: #ff007f;
+        box-shadow: 
+          0 15px 35px rgba(26, 8, 38, 0.5),
+          0 0 30px rgba(255, 0, 127, 0.15);
+      }
+      .theme-sunset .badge-cyber-grid {
+        background-image: 
+          linear-gradient(to right, rgba(255, 0, 127, 0.04) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 0, 127, 0.04) 1px, transparent 1px);
+      }
+
+      .theme-cyber {
+        background: linear-gradient(180deg, #070b19 0%, #03060c 100%);
+        border-color: #ff007f;
+        box-shadow: 
+          0 15px 35px rgba(3, 6, 12, 0.5),
+          0 0 30px rgba(0, 240, 255, 0.15);
+      }
+      .theme-cyber .badge-cyber-grid {
+        background-image: 
+          linear-gradient(to right, rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      }
+
+      .theme-terminal {
+        background: #000;
+        border-color: #0f0;
+        box-shadow: 
+          0 15px 35px rgba(0, 0, 0, 0.6),
+          0 0 25px rgba(0, 255, 0, 0.2);
+      }
+      .theme-terminal .badge-cyber-grid {
+        background-image: 
+          linear-gradient(to right, rgba(0, 255, 0, 0.05) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(0, 255, 0, 0.05) 1px, transparent 1px);
+      }
+      .theme-terminal * {
+        text-shadow: 0 0 4px rgba(0, 255, 0, 0.5);
+      }
+
+      .theme-midnight {
+        background: linear-gradient(180deg, #1c1c1c 0%, #0d0d0d 100%);
+        border-color: #d4af37;
+        box-shadow: 
+          0 15px 35px rgba(0, 0, 0, 0.5),
+          0 0 25px rgba(212, 175, 55, 0.1);
+      }
+      .theme-midnight .badge-cyber-grid {
+        background-image: 
+          linear-gradient(to right, rgba(212, 175, 55, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(212, 175, 55, 0.03) 1px, transparent 1px);
+      }
+
+      .theme-vaporwave {
+        background: linear-gradient(180deg, #2b1055 0%, #7597de 100%);
+        border-color: #ff00ff;
+        box-shadow: 
+          0 15px 35px rgba(43, 16, 85, 0.5),
+          0 0 25px rgba(255, 0, 255, 0.25);
+      }
+      .theme-vaporwave .badge-cyber-grid {
+        background-image: 
+          linear-gradient(to right, rgba(255, 0, 255, 0.08) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 0, 255, 0.08) 1px, transparent 1px);
+      }
+      .theme-vaporwave::before {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 140px;
+        height: 140px;
+        background: radial-gradient(circle, #ff0055 20%, #ffcc00 80%);
+        border-radius: 50%;
+        opacity: 0.35;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .theme-gold {
+        background: linear-gradient(180deg, #151515 0%, #050505 100%);
+        border-color: #d4af37;
+        box-shadow: 
+          0 15px 35px rgba(0, 0, 0, 0.7),
+          0 0 35px rgba(212, 175, 55, 0.3);
+      }
+      .theme-gold .badge-cyber-grid {
+        background-image: 
+          linear-gradient(to right, rgba(212, 175, 55, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(212, 175, 55, 0.03) 1px, transparent 1px);
+      }
+      .theme-gold::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-image: radial-gradient(ellipse at top left, rgba(212, 175, 55, 0.06), transparent 60%);
+        pointer-events: none;
+      }
+
+      /* Theme: Sakura Cyber */
+      .theme-sakura {
+        background: linear-gradient(180deg, #381226 0%, #17030e 100%);
+        border-color: #fca5a5;
+        box-shadow: 
+          0 15px 35px rgba(0,0,0,0.5),
+          0 0 25px rgba(252, 165, 165, 0.2);
+      }
+      .theme-sakura .badge-cyber-grid {
+        background-image: 
+          linear-gradient(to right, rgba(252, 165, 165, 0.04) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(252, 165, 165, 0.04) 1px, transparent 1px);
+      }
+      .theme-sakura::before {
+        content: '🌸';
+        position: absolute;
+        top: 60px;
+        right: 40px;
+        font-size: 5rem;
+        opacity: 0.06;
+        pointer-events: none;
+      }
+
+      /* Theme: Acid Glitch Punk */
+      .theme-acid {
+        background: #000;
+        border-color: #c0ff00;
+        box-shadow: 
+          0 15px 35px rgba(0,0,0,0.8),
+          0 0 25px rgba(192, 255, 0, 0.3);
+      }
+      .theme-acid .badge-cyber-grid {
+        background-image: 
+          linear-gradient(to right, rgba(192, 255, 0, 0.06) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(192, 255, 0, 0.06) 1px, transparent 1px);
+      }
+      .theme-acid::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 12px;
+        background: repeating-linear-gradient(45deg, #c0ff00, #c0ff00 10px, #000 10px, #000 20px);
+        opacity: 0.8;
+      }
+
+      /* Theme: Solana Ocean Wave */
+      .theme-ocean {
+        background: linear-gradient(180deg, #092c3e 0%, #03141d 100%);
+        border-color: #38bdf8;
+        box-shadow: 
+          0 15px 35px rgba(0,0,0,0.5),
+          0 0 25px rgba(56, 189, 248, 0.2);
+      }
+      .theme-ocean .badge-cyber-grid {
+        background-image: 
+          linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      }
+      .theme-ocean::before {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        height: 80px;
+        background: radial-gradient(circle at 50% 120%, rgba(56, 189, 248, 0.15), transparent 70%);
+        pointer-events: none;
+      }
+
+      /* Header styling on badge */
+      .badge-header {
+        padding: 1.2rem;
+        border-bottom: 2px solid var(--border-color);
+        color: #fff;
+        position: relative;
+        z-index: 2;
+      }
+
+      .badge-header-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        opacity: 0.8;
+        margin-bottom: 0.4rem;
+      }
+
+      .badge-header-title {
+        font-family: var(--font-heading);
+        font-size: 1.8rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        line-height: 1.1;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.4);
+      }
+
+      .badge-header-sub {
+        font-size: 0.65rem;
+        margin-top: 0.2rem;
+        opacity: 0.7;
+        letter-spacing: 0.05em;
+        font-weight: 500;
+      }
+
+      /* Badge Body Layout */
+      .badge-body {
+        padding: 1.2rem;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 0.8rem;
+        position: relative;
+        z-index: 2;
+      }
+
+      /* Avatar Rendering Styles */
+      .badge-avatars-section {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 0.4rem;
+      }
+
+      .avatar-frame-container {
+        position: relative;
+        display: inline-block;
+        transition: all 0.3s ease;
+      }
+
+      .avatar-frame-border {
+        border-radius: 50%;
+        padding: 4px;
+        background: linear-gradient(135deg, var(--primary-color), var(--border-color));
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      }
+
+      .avatar-frame-inner {
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.4);
+        position: relative;
+        border: 2px solid #000;
+      }
+
+      .avatar-frame-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+
+      .avatar-frame-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 80%);
+      }
+
+      .placeholder-text {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--border-color);
+        opacity: 0.6;
+        letter-spacing: 0.05em;
+        text-align: center;
+      }
+
+      .palm-overlay {
+        position: absolute;
+        top: -15px;
+        right: -15px;
+        width: 60px;
+        height: 60px;
+        color: var(--accent-color);
+        pointer-events: none;
+      }
+
+      .palm-leaf-svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Layout Multi-Avatar Grids */
+      .layout-duo .avatar-frame-inner {
+        width: 105px;
+        height: 105px;
+      }
+      .layout-duo .badge-avatars-section {
+        gap: 0.8rem;
+      }
+
+      .layout-trio .avatar-frame-inner {
+        width: 82px;
+        height: 82px;
+      }
+      .layout-trio .badge-avatars-section {
+        gap: 0.5rem;
+      }
+
+      .avatar-grid-2x2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.6rem;
+      }
+      .layout-quad .avatar-frame-inner {
+        width: 80px;
+        height: 80px;
+      }
+      .layout-quad .avatar-frame-border {
+        padding: 3px;
+      }
+
+      /* PFP Overlay Frame Format CSS */
+      .pfp-overlay-frame {
+        position: relative;
+        width: 320px;
+        height: 320px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 8px solid var(--border-color);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      }
+
+      .pfp-avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      /* Branded Overlay Graphics directly inside the PFP circle */
+      .pfp-branding-ring {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: 12px solid transparent;
+        background: linear-gradient(135deg, var(--primary-color), var(--border-color)) border-box;
+        -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: destination-out;
+        mask-composite: exclude;
+        pointer-events: none;
+      }
+
+      .pfp-palm-deco {
+        position: absolute;
+        bottom: 5px;
+        right: 15px;
+        width: 60px;
+        height: 60px;
+        color: var(--accent-color);
+        opacity: 0.85;
+        filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5));
+      }
+
+      .pfp-bottom-banner {
+        position: absolute;
+        bottom: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--border-color);
+        color: var(--text-color);
+        font-family: var(--font-heading);
+        font-weight: 800;
+        font-size: 0.75rem;
+        padding: 0.3rem 1rem;
+        border-radius: 20px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      }
+
+      .pfp-header-banner {
+        position: absolute;
+        top: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0,0,0,0.65);
+        border: 1px solid var(--primary-color);
+        color: #fff;
+        font-family: var(--font-mono);
+        font-weight: 700;
+        font-size: 0.6rem;
+        padding: 0.2rem 0.8rem;
+        border-radius: 20px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+      }
+
+      /* Twitter circular safe zone guide lines */
+      .twitter-safe-zone {
+        position: absolute;
+        width: 320px;
+        height: 320px;
+        border: 2px dashed rgba(255, 255, 255, 0.25);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 100;
+      }
+
+      .safe-zone-hint {
+        position: absolute;
+        bottom: -22px;
+        font-size: 0.65rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      /* Details and Member Labels */
+      .badge-details-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        flex-grow: 1;
+        justify-content: center;
+      }
+
+      .member-info-row {
+        border-left: 2px solid var(--primary-color);
+        padding-left: 0.6rem;
+        margin-bottom: 0.2rem;
+      }
+
+      .member-info-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.65rem;
+        margin-bottom: 0.15rem;
+      }
+
+      .member-badge-class {
+        color: var(--accent-color);
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.65rem;
+        letter-spacing: 0.05em;
+      }
+
+      .member-index {
+        color: rgba(255, 255, 255, 0.4);
+        font-weight: 500;
+        font-size: 0.6rem;
+      }
+
+      .member-name {
+        font-family: var(--font-heading);
+        color: #fff;
+        font-size: 1.15rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        margin-bottom: 0.25rem;
+        line-height: 1.1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* Tech tag styling */
+      .member-tags-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+      }
+
+      .stack-tag {
+        font-size: 0.55rem;
+        font-weight: 600;
+        padding: 0.1rem 0.4rem;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.8);
+      }
+
+      .theme-terminal .stack-tag {
+        background: transparent;
+        border-color: #00aa00;
+        color: #00ff00;
+      }
+
+      /* Holographic Dynamic Stamp Stickers */
+      .stamp-sticker {
+        position: absolute;
+        padding: 0.2rem 0.5rem;
+        border-radius: 6px;
+        font-weight: 800;
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        z-index: 10;
+        pointer-events: none;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      }
+
+      .sticker-approved {
+        top: 90px;
+        right: 20px;
+        border: 3px double #ff3333;
+        color: #ff3333;
+        background: rgba(255, 0, 0, 0.05);
+        transform: rotate(15deg);
+        font-family: var(--font-heading);
+        font-size: 0.75rem;
+        box-shadow: 0 0 10px rgba(255, 50, 50, 0.2);
+        animation: stampIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      }
+
+      .sticker-top {
+        top: 240px;
+        right: 15px;
+        border: 2px solid #ffd700;
+        color: #000;
+        background: linear-gradient(135deg, #ffd700, #ffaa00);
+        transform: rotate(-10deg);
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        animation: stampIn 0.3s ease-out;
+      }
+
+      .sticker-ai {
+        bottom: 95px;
+        left: 20px;
+        border: 1px solid #00f0ff;
+        color: #00f0ff;
+        background: rgba(0, 240, 255, 0.1);
+        text-shadow: 0 0 5px #00f0ff;
+        box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        transform: rotate(-5deg);
+        animation: stampIn 0.3s ease-out;
+      }
+
+      .sticker-champion {
+        top: 150px;
+        left: 15px;
+        border: 2px solid #a855f7;
+        color: #fff;
+        background: linear-gradient(135deg, #a855f7, #6366f1);
+        transform: rotate(-18deg);
+        box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
+        animation: stampIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      }
+
+      /* Badge Footer section */
+      .badge-footer {
+        border-top: 2px solid var(--border-color);
+        padding: 0.8rem 1.2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(0, 0, 0, 0.4);
+        position: relative;
+        z-index: 2;
+      }
+
+      .badge-footer-left {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      .badge-barcode {
+        display: flex;
+        height: 20px;
+        background: transparent;
+      }
+
+      .barcode-line {
+        background: var(--border-color);
+        margin-right: 1.5px;
+      }
+
+      .badge-footer-text {
+        display: flex;
+        flex-direction: column;
+        font-size: 0.5rem;
+        letter-spacing: 0.05em;
+        font-weight: 700;
+        opacity: 0.6;
+        color: var(--text-color);
+      }
+
+      .badge-qr {
+        color: var(--border-color);
+      }
+
+      /* Action Trigger buttons */
+      .preview-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+        width: 100%;
+        max-width: 380px;
+      }
+
+      .btn-primary {
+        width: 100%;
+        background: var(--pink);
+        border: none;
+        color: white;
+        padding: 1.1rem 2rem;
+        border-radius: 12px;
+        font-family: var(--font-heading);
+        font-weight: 800;
+        font-size: 1.2rem;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(255, 0, 102, 0.4);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+      }
+
+      .btn-primary:hover {
+        background: var(--pink-hover);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(255, 0, 102, 0.5);
+      }
+
+      .btn-secondary {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(253, 251, 231, 0.15);
+        color: var(--text-light);
+        padding: 0.9rem 2rem;
+        border-radius: 12px;
+        font-family: var(--font-mono);
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+      }
+
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(253, 251, 231, 0.3);
+      }
+
+      /* Holographic Code Metadata Terminal Pane */
+      .metadata-terminal {
+        width: 100%;
+        max-width: 380px;
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px solid rgba(253, 251, 231, 0.1);
+        border-radius: 10px;
+        padding: 1rem;
+        font-family: 'Courier New', Courier, monospace;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        text-align: left;
+        margin-top: 0.5rem;
+      }
+
+      .terminal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(253, 251, 231, 0.1);
+        padding-bottom: 0.5rem;
+        margin-bottom: 0.5rem;
+        color: var(--text-muted);
+        font-size: 0.7rem;
+      }
+
+      .terminal-dots {
+        display: flex;
+        gap: 4px;
+      }
+
+      .terminal-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      .terminal-content {
+        max-height: 120px;
+        overflow-y: auto;
+        font-size: 0.7rem;
+        color: #00ff00;
+        line-height: 1.3;
+        white-space: pre-wrap;
+      }
+
+      .terminal-content::-webkit-scrollbar {
+        width: 4px;
+      }
+      .terminal-content::-webkit-scrollbar-thumb {
+        background: rgba(0, 255, 0, 0.3);
+      }
+
+      /* Animations */
+      @keyframes float {
+        0% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-10px) rotate(0.5deg); }
+        100% { transform: translateY(0px) rotate(0deg); }
+      }
+
+      @keyframes pulse {
+        0% { opacity: 0.4; }
+        50% { opacity: 0.8; }
+        100% { opacity: 0.4; }
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      @keyframes fadeInDown {
+        from {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes stampIn {
+        0% { transform: scale(3) rotate(45deg); opacity: 0; }
+        100% { transform: scale(1) rotate(var(--rot, 0deg)); opacity: 1; }
+      }
+
+      @keyframes textShimmer {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Canvas for Floating Particle Background -->
+    <canvas id="bgParticles" class="bg-canvas"></canvas>
+
+    <div id="root"></div>
+
+    <!-- Application Script (using React in UMD format with Babel STANDALONE) -->
+    <script type="text/babel">
+      const { useState, useRef, useEffect } = React;
+
+      // Icon Components (Direct SVG representations)
+      const ZoomInIcon = () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+      );
+
+      const ZoomOutIcon = () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+      );
+
+      const MoveIcon = ({ size = 24, className }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
+      );
+
+      const DownloadIcon = ({ size = 20 }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      );
+
+      const ShareIcon = ({ size = 16 }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+      );
+
+      const SparklesIcon = ({ size = 18, className }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path><path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5.5z"></path><path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"></path></svg>
+      );
+
+      const UserIcon = ({ size = 18, className }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+      );
+
+      const UsersIcon = ({ size = 18, className }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      );
+
+      const ImagePlusIcon = ({ size = 16 }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+      );
+
+      const RefreshCwIcon = ({ size = 16, className }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+      );
+
+      const ChevronDownIcon = ({ size = 16 }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      );
+
+      const ChevronUpIcon = ({ size = 16 }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+      );
+
+      const TagIcon = ({ size = 18 }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"></path><path d="M7 7h.01"></path></svg>
+      );
+
+
+      // ImageCropper Component (Handles dragging and scaling of user avatars)
+      function ImageCropper({ imageSrc, onCropChange }) {
+        const [scale, setScale] = useState(1);
+        const [position, setPosition] = useState({ x: 0, y: 0 });
+        const [isDragging, setIsDragging] = useState(false);
+        const dragStart = useRef({ x: 0, y: 0 });
+        const containerRef = useRef(null);
+
+        useEffect(() => {
+          setScale(1);
+          setPosition({ x: 0, y: 0 });
+        }, [imageSrc]);
+
+        useEffect(() => {
+          if (onCropChange) {
+            onCropChange({ scale, position });
+          }
+        }, [scale, position]);
+
+        const handleMouseDown = (e) => {
+          e.preventDefault();
+          setIsDragging(true);
+          dragStart.current = {
+            x: e.clientX - position.x,
+            y: e.clientY - position.y
+          };
+        };
+
+        const handleMouseMove = (e) => {
+          if (!isDragging) return;
+          setPosition({
+            x: e.clientX - dragStart.current.x,
+            y: e.clientY - dragStart.current.y
+          });
+        };
+
+        const handleMouseUp = () => {
+          setIsDragging(false);
+        };
+
+        const handleTouchStart = (e) => {
+          if (e.touches.length === 1) {
+            setIsDragging(true);
+            const touch = e.touches[0];
+            dragStart.current = {
+              x: touch.clientX - position.x,
+              y: touch.clientY - position.y
+            };
+          }
+        };
+
+        const handleTouchMove = (e) => {
+          if (!isDragging || e.touches.length !== 1) return;
+          const touch = e.touches[0];
+          setPosition({
+            x: touch.clientX - dragStart.current.x,
+            y: touch.clientY - dragStart.current.y
+          });
+        };
+
+        const handleZoom = (value) => {
+          setScale(Math.max(1, Math.min(3, value)));
+        };
+
+        return (
+          <div className="cropper-wrapper">
+            <div 
+              ref={containerRef}
+              className="cropper-container"
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseUp}
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleMouseUp}
+              style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+            >
+              {imageSrc ? (
+                <img 
+                  src={imageSrc} 
+                  alt="Avatar" 
+                  className="cropper-image"
+                  style={{
+                    transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
+                    transformOrigin: 'center center',
+                  }}
+                  draggable="false"
+                />
+              ) : (
+                <div className="cropper-placeholder">
+                  <MoveIcon size={36} className="placeholder-icon" />
+                  <p>Upload a photo to position it</p>
+                </div>
+              )}
+              
+              {imageSrc && (
+                <div className="cropper-overlay">
+                  <span className="drag-hint">Drag to center photo</span>
+                </div>
+              )}
+            </div>
+
+            {imageSrc && (
+              <div className="zoom-controls">
+                <button 
+                  type="button" 
+                  onClick={() => handleZoom(scale - 0.1)}
+                  className="zoom-btn"
+                >
+                  <ZoomOutIcon />
+                </button>
+                <input 
+                  type="range" 
+                  min="1" 
+                  max="3" 
+                  step="0.05"
+                  value={scale} 
+                  onChange={(e) => handleZoom(parseFloat(e.target.value))}
+                  className="zoom-slider"
+                />
+                <button 
+                  type="button" 
+                  onClick={() => handleZoom(scale + 0.1)}
+                  className="zoom-btn"
+                >
+                  <ZoomInIcon />
+                </button>
+                <span className="zoom-percent">{Math.round(scale * 100)}%</span>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+
+      // Theme Configurations
+      const THEMES = {
+        sunset: {
+          name: 'Goa Sunset',
+          bgClass: 'theme-sunset',
+          headerBg: 'linear-gradient(135deg, #ff007f, #ffaa00)',
+          primaryColor: '#ff007f',
+          borderColor: '#ffaa00',
+          accentColor: '#ffd700',
+          textColor: '#1a0826',
+          subText: 'AUGUST 10-13, 2026 | GOA, INDIA'
+        },
+        cyber: {
+          name: 'Cyber Beach',
+          bgClass: 'theme-cyber',
+          headerBg: 'linear-gradient(135deg, #00f0ff, #ff007f)',
+          primaryColor: '#00f0ff',
+          borderColor: '#ff007f',
+          accentColor: '#ff007f',
+          textColor: '#ffffff',
+          subText: 'HACKER HOUSE // GOA.2026'
+        },
+        terminal: {
+          name: 'Hacker Terminal',
+          bgClass: 'theme-terminal',
+          headerBg: '#0f0',
+          primaryColor: '#00ff00',
+          borderColor: '#00aa00',
+          accentColor: '#00ff00',
+          textColor: '#00ff00',
+          subText: 'SYS.LOC // GOA_IN // IP: 192.168.4.26'
+        },
+        midnight: {
+          name: 'Midnight Nomad',
+          bgClass: 'theme-midnight',
+          headerBg: 'linear-gradient(135deg, #111, #333)',
+          primaryColor: '#d4af37',
+          borderColor: '#c0c0c0',
+          accentColor: '#d4af37',
+          textColor: '#ffffff',
+          subText: 'EXCLUSIVE BUILDER ACCESS | HH GOA'
+        },
+        vaporwave: {
+          name: 'Vaporwave 90s',
+          bgClass: 'theme-vaporwave',
+          headerBg: 'linear-gradient(135deg, #ff00ff, #00ffff)',
+          primaryColor: '#ff00ff',
+          borderColor: '#00ffff',
+          accentColor: '#ffff00',
+          textColor: '#2b1055',
+          subText: 'GOA // RETRO // VIBE.WAVE // 2026'
+        },
+        gold: {
+          name: 'Gold Luxury VIP',
+          bgClass: 'theme-gold',
+          headerBg: 'linear-gradient(135deg, #222, #111)',
+          primaryColor: '#d4af37',
+          borderColor: '#ffd700',
+          accentColor: '#ffd700',
+          textColor: '#ffffff',
+          subText: '★ RADAR CHAMPION | HIGH-TIER ACCESS ★'
+        },
+        sakura: {
+          name: 'Sakura Cyber 🌸',
+          bgClass: 'theme-sakura',
+          headerBg: 'linear-gradient(135deg, #ff69b4, #381226)',
+          primaryColor: '#ff69b4',
+          borderColor: '#fca5a5',
+          accentColor: '#fca5a5',
+          textColor: '#ffffff',
+          subText: '🌸 SAKURA.SYS // GOA.HOUSE // 2026'
+        },
+        acid: {
+          name: 'Acid Punk ⚡',
+          bgClass: 'theme-acid',
+          headerBg: '#c0ff00',
+          primaryColor: '#c0ff00',
+          borderColor: '#c0ff00',
+          accentColor: '#c0ff00',
+          textColor: '#000000',
+          subText: 'WARNING: TOXIC CODE INGESTION ACTIVE'
+        },
+        ocean: {
+          name: 'Solana Ocean 🌊',
+          bgClass: 'theme-ocean',
+          headerBg: 'linear-gradient(135deg, #38bdf8, #092c3e)',
+          primaryColor: '#38bdf8',
+          borderColor: '#38bdf8',
+          accentColor: '#fb923c',
+          textColor: '#ffffff',
+          subText: 'WAVE DEPLOYMENT // SOLANA // GOA'
+        }
+      };
+
+
+      // FramePreview Component (Renders Format A: PFP Frame or Format B: ID Badge, with 3D tilts and Stickers)
+      function FramePreview({ format, members, themeKey, layout, previewRef, stickers }) {
+        const theme = THEMES[themeKey] || THEMES.sunset;
+        const cardRef = useRef(null);
+        
+        // 3D rotation coordinates
+        const [rotate, setRotate] = useState({ x: 0, y: 0 });
+        const [shinePos, setShinePos] = useState({ x: 50, y: 50 });
+        const [isHovered, setIsHovered] = useState(false);
+
+        const handleMouseMove = (e) => {
+          if (!cardRef.current) return;
+          setIsHovered(true);
+          const rect = cardRef.current.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          
+          const px = (x / rect.width) * 100;
+          const py = (y / rect.height) * 100;
+          setShinePos({ x: px, y: py });
+
+          const rx = -((y - rect.height / 2) / rect.height) * 20;
+          const ry = ((x - rect.width / 2) / rect.width) * 20;
+          setRotate({ x: rx, y: ry });
+        };
+
+        const handleMouseLeave = () => {
+          setIsHovered(false);
+          setRotate({ x: 0, y: 0 });
+        };
+
+        const renderQRCode = () => (
+          <svg width="45" height="45" viewBox="0 0 29 29" fill="none" className="badge-qr">
+            <path d="M0 0h9v9H0V0zm1 1v7h7V1H1zm2 2h3v3H3V3zm-3 8h9v9H0v-9zm1 1v7h7v-7H1zm2 2h3v3H3v-3zm8-4h9v9h-9v-9zm1 1v7h7v-7h-7zm2 2h3v3h-3v-3zm8-9h9v9h-9V0zm1 1v7h7V1h-7zm2 2h3v3h-3V3zm-9 19h2v2h-2v-2zm2 2h2v2h-2v-2zm-2 2h2v2h-2v-2zm6-4h2v2h-2v-2zm2 2h2v2h-2v-2zm-2 2h2v2h-2v-2zm2-6h2v2h-2v-2zm-6-2h2v2h-2v-2zm2 2h2v2h-2v-2z" fill="currentColor"/>
+          </svg>
+        );
+
+        const renderMemberPhoto = (member, idx) => {
+          if (!member) return null;
+          const { imageSrc, crop = { scale: 1, position: { x: 0, y: 0 } } } = member;
+
+          return (
+            <div className="avatar-frame-container" key={idx}>
+              <div className="avatar-frame-border">
+                <div className="avatar-frame-inner">
+                  {imageSrc ? (
+                    <img
+                      src={imageSrc}
+                      alt={member.name || 'Hacker'}
+                      className="avatar-frame-img"
+                      style={{
+                        transform: `translate(${crop.position.x}px, ${crop.position.y}px) scale(${crop.scale})`,
+                        transformOrigin: 'center center',
+                      }}
+                    />
+                  ) : (
+                    <div className="avatar-frame-placeholder">
+                      <span className="placeholder-text">UPLOAD PHOTO</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="palm-overlay">
+                <svg viewBox="0 0 100 100" className="palm-leaf-svg">
+                  <path d="M10,90 Q40,60 80,80 Q50,40 90,20 Q40,20 10,90" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3" />
+                </svg>
+              </div>
+            </div>
+          );
+        };
+
+        const getLayoutClass = () => {
+          switch (layout) {
+            case 'duo': return 'layout-duo';
+            case 'trio': return 'layout-trio';
+            case 'quad': return 'layout-quad';
+            default: return 'layout-solo';
+          }
+        };
+
+        const cardStyle = {
+          transform: isHovered ? `rotateX(${rotate.x}deg) rotateY(${rotate.y}deg)` : 'rotateX(0deg) rotateY(0deg)',
+          '--primary-color': theme.primaryColor,
+          '--border-color': theme.borderColor,
+          '--accent-color': theme.accentColor,
+          '--text-color': theme.textColor,
+        };
+
+        const shineStyle = isHovered ? {
+          background: `radial-gradient(circle at ${shinePos.x}% ${shinePos.y}%, rgba(255, 255, 255, 0.18) 0%, transparent 60%)`,
+        } : {};
+
+        // RENDER FORMAT A: PFP FRAME OVERLAY
+        if (format === 'pfp') {
+          const mainMember = members[0];
+          const hasImage = mainMember && mainMember.imageSrc;
+          
+          return (
+            <div className="badge-outer-container">
+              <div
+                ref={(el) => {
+                  cardRef.current = el;
+                  if (previewRef) previewRef.current = el;
+                }}
+                id="goa-badge-export"
+                className={`goa-badge format-pfp ${theme.bgClass}`}
+                style={cardStyle}
+                onMouseMove={handleMouseMove}
+                onMouseLeave={handleMouseLeave}
+              >
+                <div className="badge-shine" style={shineStyle} />
+                <div className="badge-cyber-grid"></div>
+
+                <div className="pfp-overlay-frame">
+                  {hasImage ? (
+                    <img
+                      src={mainMember.imageSrc}
+                      alt={mainMember.name || 'PFP Avatar'}
+                      className="pfp-avatar-img"
+                      style={{
+                        transform: `translate(${mainMember.crop.position.x}px, ${mainMember.crop.position.y}px) scale(${mainMember.crop.scale})`,
+                        transformOrigin: 'center center',
+                      }}
+                    />
+                  ) : (
+                    <div className="avatar-frame-placeholder" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <span className="placeholder-text">UPLOAD PROFILE PHOTO</span>
+                    </div>
+                  )}
+
+                  {/* Circular Branding Ring Overlay */}
+                  <div className="pfp-branding-ring" />
+
+                  {/* Palm decoration */}
+                  <div className="pfp-palm-deco">
+                    <svg viewBox="0 0 100 100" style={{ width: '100%', height: '100%' }}>
+                      <path d="M10,90 Q40,60 80,80 Q50,40 90,20 Q40,20 10,90" fill="none" stroke="currentColor" strokeWidth="2.5" />
+                    </svg>
+                  </div>
+
+                  {/* Top Banner (Event Name) */}
+                  <div className="pfp-header-banner">
+                    🌴 HH GOA 2026
+                  </div>
+
+                  {/* Bottom Banner (Hacker Role / Title) */}
+                  <div className="pfp-bottom-banner" style={{ background: theme.primaryColor, color: theme.textColor }}>
+                    {mainMember.builderClass || 'BUILDER'}
+                  </div>
+                </div>
+
+                {/* Twitter Circular Safe Zone lines */}
+                <div className="twitter-safe-zone" />
+                <span className="safe-zone-hint">Twitter PFP circular boundary</span>
+              </div>
+            </div>
+          );
+        }
+
+        // RENDER FORMAT B: BUILDER ID BADGE
+        return (
+          <div className="badge-outer-container">
+            <div
+              ref={(el) => {
+                cardRef.current = el;
+                if (previewRef) previewRef.current = el;
+              }}
+              id="goa-badge-export"
+              className={`goa-badge ${theme.bgClass} ${getLayoutClass()}`}
+              style={cardStyle}
+              onMouseMove={handleMouseMove}
+              onMouseLeave={handleMouseLeave}
+            >
+              <div className="badge-shine" style={shineStyle} />
+              
+              <div className="badge-cyber-grid"></div>
+
+              {/* Holographic Stickers */}
+              {stickers.approved && <div className="stamp-sticker sticker-approved" style={{ '--rot': '15deg' }}>Approved</div>}
+              {stickers.topBuilder && <div className="stamp-sticker sticker-top" style={{ '--rot': '-10deg' }}>Top 1%</div>}
+              {stickers.aiAgent && <div className="stamp-sticker sticker-ai" style={{ '--rot': '-5deg' }}>AI Agent</div>}
+              {stickers.champion && <div className="stamp-sticker sticker-champion" style={{ '--rot': '-18deg' }}>Champion</div>}
+
+              {/* Header */}
+              <div className="badge-header" style={{ background: theme.headerBg }}>
+                <div className="badge-header-top">
+                  <span className="badge-header-logo">🌴 HH GOA</span>
+                  <span className="badge-header-status">BUILDER ID // 2026</span>
+                </div>
+                <div className="badge-header-title">HACKER HOUSE</div>
+                <div className="badge-header-sub">{theme.subText}</div>
+              </div>
+
+              {/* Body */}
+              <div className="badge-body">
+                <div className="badge-avatars-section">
+                  {layout === 'solo' && renderMemberPhoto(members[0], 0)}
+                  {layout === 'duo' && (
+                    <React.Fragment>
+                      {renderMemberPhoto(members[0], 0)}
+                      {renderMemberPhoto(members[1], 1)}
+                    </React.Fragment>
+                  )}
+                  {layout === 'trio' && (
+                    <React.Fragment>
+                      {renderMemberPhoto(members[0], 0)}
+                      {renderMemberPhoto(members[1], 1)}
+                      {renderMemberPhoto(members[2], 2)}
+                    </React.Fragment>
+                  )}
+                  {layout === 'quad' && (
+                    <div className="avatar-grid-2x2">
+                      {renderMemberPhoto(members[0], 0)}
+                      {renderMemberPhoto(members[1], 1)}
+                      {renderMemberPhoto(members[2], 2)}
+                      {renderMemberPhoto(members[3], 3)}
+                    </div>
+                  )}
+                </div>
+
+                <div className="badge-details-section">
+                  {members.slice(0, layout === 'solo' ? 1 : layout === 'duo' ? 2 : layout === 'trio' ? 3 : 4).map((member, index) => (
+                    <div key={index} className="member-info-row">
+                      <div className="member-info-header">
+                        <span className="member-badge-class">
+                          {member.builderClass || 'BUILDER'}
+                        </span>
+                        {layout !== 'solo' && <span className="member-index">HACKER #{index + 1}</span>}
+                      </div>
+                      <h3 className="member-name">{member.name || 'Anonymous Hacker'}</h3>
+                      
+                      <div className="member-tags-container">
+                        {member.stack ? (
+                          member.stack.split(',').map((tag, tagIdx) => (
+                            <span className="stack-tag" key={tagIdx}>
+                              {tag.trim().toUpperCase()}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="stack-tag" style={{ opacity: 0.5 }}>NO_STACK_DECLARED</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="badge-footer">
+                <div className="badge-footer-left">
+                  <div className="badge-barcode">
+                    <div className="barcode-line" style={{ width: '2px' }}></div>
+                    <div className="barcode-line" style={{ width: '4px' }}></div>
+                    <div className="barcode-line" style={{ width: '1px' }}></div>
+                    <div className="barcode-line" style={{ width: '6px' }}></div>
+                    <div className="barcode-line" style={{ width: '2px' }}></div>
+                    <div className="barcode-line" style={{ width: '3px' }}></div>
+                    <div className="barcode-line" style={{ width: '1px' }}></div>
+                    <div className="barcode-line" style={{ width: '5px' }}></div>
+                    <div className="barcode-line" style={{ width: '3px' }}></div>
+                    <div className="barcode-line" style={{ width: '2px' }}></div>
+                    <div className="barcode-line" style={{ width: '1px' }}></div>
+                    <div className="barcode-line" style={{ width: '4px' }}></div>
+                  </div>
+                  <div className="badge-footer-text">
+                    <span>ACCESS LEVEL: ALL AREAS</span>
+                    <span>VERIFIED BY RADAR SYSTEM</span>
+                  </div>
+                </div>
+                <div className="badge-footer-right">
+                  {renderQRCode()}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+
+      // Live JSON Terminal Component
+      function MetadataTerminal({ format, members, layout, themeKey, stickers }) {
+        const [showTerminal, setShowTerminal] = useState(true);
+
+        const getActiveMembers = () => {
+          const count = format === 'pfp' ? 1 : layout === 'solo' ? 1 : layout === 'duo' ? 2 : layout === 'trio' ? 3 : 4;
+          return members.slice(0, count).map(m => ({
+            name: m.name || 'Anonymous',
+            skills: m.stack ? m.stack.split(',').map(s => s.trim()) : [],
+            class: m.builderClass
+          }));
+        };
+
+        const activeStickers = Object.keys(stickers).filter(k => stickers[k]);
+
+        const jsonString = JSON.stringify(
+          {
+            event: "HH_GOA_2026",
+            generator_type: format.toUpperCase(),
+            layout: format === 'pfp' ? 'N/A' : layout.toUpperCase(),
+            theme: themeKey.toUpperCase(),
+            stickers: format === 'pfp' ? [] : activeStickers.map(s => s.toUpperCase()),
+            builders: getActiveMembers()
+          },
+          null,
+          2
+        );
+
+        return (
+          <div className="metadata-terminal">
+            <div className="terminal-header">
+              <div className="terminal-dots">
+                <span className="terminal-dot" style={{ background: '#ff5f56' }}></span>
+                <span className="terminal-dot" style={{ background: '#ffbd2e' }}></span>
+                <span className="terminal-dot" style={{ background: '#27c93f' }}></span>
+              </div>
+              <span>meta_inspector.json</span>
+              <button 
+                onClick={() => setShowTerminal(!showTerminal)}
+                style={{ background: 'none', border: 'none', color: '#00ff00', cursor: 'pointer', fontSize: '0.65rem' }}
+              >
+                {showTerminal ? 'HIDE' : 'SHOW'}
+              </button>
+            </div>
+            {showTerminal && (
+              <pre className="terminal-content">
+                <code>{jsonString}</code>
+              </pre>
+            )}
+          </div>
+        );
+      }
+
+
+      // Main App Coordinator Component
+      const BUILDER_CLASSES = [
+        'AI Alchemist',
+        'Rust Evangelist',
+        'Solidity Sage',
+        'Frontend Sorcerer',
+        'Fullstack Nomad',
+        'Kernel Wizard',
+        'Design Engineer',
+        'Web3 Pioneer',
+        'Git Overlord',
+        'Systems Architect',
+        'Cypherpunk',
+        'Zero Knowledge Guru'
+      ];
+
+      const THEME_OPTIONS = [
+        { key: 'sunset', name: 'Goa Sunset', colors: 'linear-gradient(90deg, #ff007f, #ffaa00)' },
+        { key: 'cyber', name: 'Cyber Beach', colors: 'linear-gradient(90deg, #00f0ff, #ff007f)' },
+        { key: 'terminal', name: 'Hacker Terminal', colors: '#00ff00' },
+        { key: 'midnight', name: 'Midnight Nomad', colors: '#d4af37' },
+        { key: 'vaporwave', name: 'Vaporwave 90s', colors: 'linear-gradient(90deg, #ff00ff, #00ffff)' },
+        { key: 'gold', name: 'Gold Luxury VIP', colors: 'linear-gradient(90deg, #ffd700, #ffaa00)' },
+        { key: 'sakura', name: 'Sakura Cyber 🌸', colors: 'linear-gradient(90deg, #ff69b4, #381226)' },
+        { key: 'acid', name: 'Acid Punk ⚡', colors: 'linear-gradient(90deg, #c0ff00, #000000)' },
+        { key: 'ocean', name: 'Solana Ocean 🌊', colors: 'linear-gradient(90deg, #38bdf8, #092c3e)' }
+      ];
+
+      function App() {
+        const [format, setFormat] = useState('badge'); // 'badge' or 'pfp'
+        const [layout, setLayout] = useState('solo');
+        const [themeKey, setThemeKey] = useState('sunset');
+        const [activeAccordion, setActiveAccordion] = useState(0);
+        const [isExporting, setIsExporting] = useState(false);
+        const [heicConverting, setHeicConverting] = useState(false);
+        const previewRef = useRef(null);
+
+        const [stickers, setStickers] = useState({
+          approved: true,
+          topBuilder: false,
+          aiAgent: false,
+          champion: false
+        });
+
+        const toggleSticker = (key) => {
+          setStickers(prev => ({ ...prev, [key]: !prev[key] }));
+        };
+
+        const [members, setMembers] = useState(
+          Array.from({ length: 4 }, (_, idx) => ({
+            name: '',
+            stack: '',
+            builderClass: BUILDER_CLASSES[idx % BUILDER_CLASSES.length],
+            imageSrc: null,
+            crop: { scale: 1, position: { x: 0, y: 0 } }
+          }))
+        );
+
+        const updateMember = (index, field, value) => {
+          setMembers(prev => {
+            const newMembers = [...prev];
+            newMembers[index] = { ...newMembers[index], [field]: value };
+            return newMembers;
+          });
+        };
+
+        // iPhone HEIC/HEIF photo conversion loader
+        const handleImageUpload = (index, e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          // Check if file is HEIC
+          const isHeic = file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif') || file.type === 'image/heic';
+
+          if (isHeic) {
+            setHeicConverting(true);
+            window.heic2any({
+              blob: file,
+              toType: 'image/jpeg',
+              quality: 0.8
+            })
+            .then((convertedBlob) => {
+              const reader = new FileReader();
+              reader.onloadend = () => {
+                updateMember(index, 'imageSrc', reader.result);
+                setHeicConverting(false);
+              };
+              reader.readAsDataURL(convertedBlob);
+            })
+            .catch((error) => {
+              console.error('HEIC conversion failed:', error);
+              alert('Failed to convert iPhone HEIC photo. Please upload a JPG or PNG instead.');
+              setHeicConverting(false);
+            });
+          } else {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              updateMember(index, 'imageSrc', reader.result);
+            };
+            reader.readAsDataURL(file);
+          }
+        };
+
+        const randomizeBuilderClass = (index) => {
+          const randomIndex = Math.floor(Math.random() * BUILDER_CLASSES.length);
+          updateMember(index, 'builderClass', BUILDER_CLASSES[randomIndex]);
+        };
+
+        const triggerConfetti = () => {
+          if (window.confetti) {
+            window.confetti({
+              particleCount: 180,
+              spread: 100,
+              origin: { y: 0.6 },
+              colors: ['#ff0066', '#ffd700', '#00f0ff', '#00ff00', '#a855f7']
+            });
+          }
+        };
+
+        const getExportBlob = async () => {
+          if (!previewRef.current || !window.htmlToImage) return null;
+          
+          // Disable 3D tilt temporarily for clean export
+          const originalTransform = previewRef.current.style.transform;
+          previewRef.current.style.transform = 'none';
+
+          // Hide circular Safe Zone lines if rendering PFP format
+          const safeZoneGuide = previewRef.current.querySelector('.twitter-safe-zone');
+          const safeZoneHint = previewRef.current.querySelector('.safe-zone-hint');
+          if (safeZoneGuide) safeZoneGuide.style.display = 'none';
+          if (safeZoneHint) safeZoneHint.style.display = 'none';
+
+          await new Promise(resolve => setTimeout(resolve, 300));
+          
+          const blob = await window.htmlToImage.toBlob(previewRef.current, {
+            cacheBust: true,
+            pixelRatio: 2
+          });
+
+          // Restore styles
+          previewRef.current.style.transform = originalTransform;
+          if (safeZoneGuide) safeZoneGuide.style.display = 'block';
+          if (safeZoneHint) safeZoneHint.style.display = 'block';
+
+          return blob;
+        };
+
+        const handleDownload = async () => {
+          setIsExporting(true);
+          try {
+            const blob = await getExportBlob();
+            if (!blob) return;
+
+            const link = document.createElement('a');
+            link.download = `HH_Goa_2026_${format}_${Date.now()}.png`;
+            link.href = URL.createObjectURL(blob);
+            link.click();
+            
+            triggerConfetti();
+          } catch (error) {
+            console.error('Failed to export image:', error);
+            alert('Failed to generate image. Please try again!');
+          } finally {
+            setIsExporting(false);
+          }
+        };
+
+        // Shares to X & Automatically copies the image to clipboard
+        const handleShareToX = async () => {
+          setIsExporting(true);
+          try {
+            const blob = await getExportBlob();
+            if (blob) {
+              try {
+                const item = new ClipboardItem({ 'image/png': blob });
+                await navigator.clipboard.write([item]);
+                alert('🚀 ID Badge copied to clipboard! Just paste (Ctrl+V) it in the tweet.');
+              } catch (clipErr) {
+                console.warn('Clipboard write blocked/unsupported:', clipErr);
+              }
+            }
+            
+            const namesText = members
+              .slice(0, format === 'pfp' ? 1 : layout === 'solo' ? 1 : layout === 'duo' ? 2 : layout === 'trio' ? 3 : 4)
+              .map(m => m.name || 'Anonymous')
+              .join(' & ');
+
+            const tagText = format === 'pfp' ? 'profile frame' : 'Builder ID badge';
+            const tweetText = encodeURIComponent(
+              `Just generated our Hacker House Goa 2026 ${tagText}! 🌴 Build, hack, repeat. Join us on the radar!\n\nFeatured: ${namesText}\n\n#FrameInGoa #HHGoa26`
+            );
+            
+            window.open(`https://twitter.com/intent/tweet?text=${tweetText}`, '_blank');
+          } catch (error) {
+            console.error('Failed to export for X:', error);
+          } finally {
+            setIsExporting(false);
+          }
+        };
+
+        const getLayoutMemberCount = () => {
+          if (format === 'pfp') return 1;
+          switch (layout) {
+            case 'duo': return 2;
+            case 'trio': return 3;
+            case 'quad': return 4;
+            default: return 1;
+          }
+        };
+
+        return (
+          <div className="app-container">
+            <header className="app-header">
+              <h1>🌴 HH Goa ID & PFP Generator</h1>
+              <p>Create your custom Hacker House Goa 2026 Profile Photo or Team Badge in seconds</p>
+            </header>
+
+            {/* Toggle format: Badge Card vs PFP Frame */}
+            <div className="segment-control">
+              <button 
+                className={`segment-btn ${format === 'badge' ? 'active' : ''}`}
+                onClick={() => { setFormat('badge'); setActiveAccordion(0); }}
+              >
+                Format B: Builder ID Badge
+              </button>
+              <button 
+                className={`segment-btn ${format === 'pfp' ? 'active' : ''}`}
+                onClick={() => { setFormat('pfp'); setActiveAccordion(0); }}
+              >
+                Format A: PFP Frame / Overlay
+              </button>
+            </div>
+
+            <main className="main-grid">
+              {/* Left Form Panel */}
+              <section className="panel-editor">
+                {/* Layout Section (Badge format only) */}
+                {format === 'badge' && (
+                  <div className="form-group">
+                    <h2 className="section-title">
+                      <span>Select Layout</span>
+                      <UsersIcon />
+                    </h2>
+                    <div className="layout-selector">
+                      <button 
+                        className={`layout-btn ${layout === 'solo' ? 'active' : ''}`}
+                        onClick={() => { setLayout('solo'); setActiveAccordion(0); }}
+                      >
+                        Solo (1)
+                      </button>
+                      <button 
+                        className={`layout-btn ${layout === 'duo' ? 'active' : ''}`}
+                        onClick={() => { setLayout('duo'); setActiveAccordion(0); }}
+                      >
+                        Duo (2)
+                      </button>
+                      <button 
+                        className={`layout-btn ${layout === 'trio' ? 'active' : ''}`}
+                        onClick={() => { setLayout('trio'); setActiveAccordion(0); }}
+                      >
+                        Trio (3)
+                      </button>
+                      <button 
+                        className={`layout-btn ${layout === 'quad' ? 'active' : ''}`}
+                        onClick={() => { setLayout('quad'); setActiveAccordion(0); }}
+                      >
+                        Squad (4)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Themes Section */}
+                <div className="form-group">
+                  <h2 className="section-title">
+                    <span>Choose Vibe Theme</span>
+                    <SparklesIcon />
+                  </h2>
+                  <div className="theme-selector">
+                    {THEME_OPTIONS.map(opt => (
+                      <button
+                        key={opt.key}
+                        className={`theme-btn ${themeKey === opt.key ? 'active' : ''}`}
+                        onClick={() => setThemeKey(opt.key)}
+                      >
+                        <span className="theme-btn-title">{opt.name}</span>
+                        <div 
+                          className="theme-btn-preview" 
+                          style={{ background: opt.colors }}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Stickers Section (Badge format only) */}
+                {format === 'badge' && (
+                  <div className="form-group">
+                    <h2 className="section-title">
+                      <span>Apply Holographic Stickers</span>
+                      <TagIcon />
+                    </h2>
+                    <div className="stickers-selector">
+                      <button
+                        className={`sticker-toggle-btn ${stickers.approved ? 'active' : ''}`}
+                        onClick={() => toggleSticker('approved')}
+                      >
+                        🔴 Approved
+                      </button>
+                      <button
+                        className={`sticker-toggle-btn ${stickers.topBuilder ? 'active' : ''}`}
+                        onClick={() => toggleSticker('topBuilder')}
+                      >
+                        🏆 Top 1%
+                      </button>
+                      <button
+                        className={`sticker-toggle-btn ${stickers.aiAgent ? 'active' : ''}`}
+                        onClick={() => toggleSticker('aiAgent')}
+                      >
+                        🤖 AI Agent
+                      </button>
+                      <button
+                        className={`sticker-toggle-btn ${stickers.champion ? 'active' : ''}`}
+                        onClick={() => toggleSticker('champion')}
+                      >
+                        🔮 Champion
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Accordions */}
+                <div className="form-group">
+                  <h2 className="section-title">
+                    <span>Personalize Details</span>
+                    <UserIcon />
+                  </h2>
+
+                  {Array.from({ length: getLayoutMemberCount() }).map((_, idx) => (
+                    <div className="member-accordion" key={idx}>
+                      <button
+                        type="button"
+                        className={`member-accordion-header ${activeAccordion === idx ? 'active' : ''}`}
+                        onClick={() => setActiveAccordion(activeAccordion === idx ? null : idx)}
+                      >
+                        <span>Hacker #{idx + 1}: {members[idx].name || 'Anonymous'}</span>
+                        {activeAccordion === idx ? <ChevronUpIcon /> : <ChevronDownIcon />}
+                      </button>
+
+                      {activeAccordion === idx && (
+                        <div className="member-accordion-content">
+                          <div className="form-group">
+                            <label htmlFor={`name-${idx}`}>Hacker Name</label>
+                            <input
+                              id={`name-${idx}`}
+                              type="text"
+                              placeholder="e.g. Satoshi Nakamoto"
+                              value={members[idx].name}
+                              onChange={(e) => updateMember(idx, 'name', e.target.value)}
+                            />
+                          </div>
+
+                          {format === 'badge' && (
+                            <div className="form-group">
+                              <label htmlFor={`stack-${idx}`}>Skills / Stack (comma-separated)</label>
+                              <input
+                                id={`stack-${idx}`}
+                                type="text"
+                                placeholder="e.g. React, Rust, Solidity"
+                                value={members[idx].stack}
+                                onChange={(e) => updateMember(idx, 'stack', e.target.value)}
+                              />
+                            </div>
+                          )}
+
+                          <div className="form-group">
+                            <label htmlFor={`class-${idx}`}>Builder Class</label>
+                            <div className="form-row">
+                              <select
+                                id={`class-${idx}`}
+                                value={members[idx].builderClass}
+                                onChange={(e) => updateMember(idx, 'builderClass', e.target.value)}
+                              >
+                                {BUILDER_CLASSES.map(cls => (
+                                  <option key={cls} value={cls}>{cls}</option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => randomizeBuilderClass(idx)}
+                                className="random-btn"
+                                title="Generate random builder class"
+                              >
+                                <RefreshCwIcon />
+                                Roll
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="form-group">
+                            <label>Photo Upload (Supports JPEG, PNG, HEIC from iPhone)</label>
+                            <div className="upload-btn-wrapper">
+                              <input
+                                id={`file-${idx}`}
+                                type="file"
+                                accept="image/*,.heic,.heif"
+                                className="file-input"
+                                onChange={(e) => handleImageUpload(idx, e)}
+                              />
+                              <label htmlFor={`file-${idx}`} className="file-label">
+                                <ImagePlusIcon />
+                                {members[idx].imageSrc ? 'Replace Photo' : 'Upload Photo'}
+                              </label>
+
+                              {heicConverting && (
+                                <div className="converting-loader">
+                                  <div className="spinner" />
+                                  <span>Converting HEIC photo...</span>
+                                </div>
+                              )}
+                            </div>
+                            
+                            <ImageCropper
+                              imageSrc={members[idx].imageSrc}
+                              onCropChange={(crop) => updateMember(idx, 'crop', crop)}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Right Preview Panel */}
+              <section className="panel-preview">
+                <FramePreview
+                  format={format}
+                  members={members}
+                  themeKey={themeKey}
+                  layout={layout}
+                  previewRef={previewRef}
+                  stickers={stickers}
+                />
+
+                <div className="preview-actions">
+                  <button
+                    onClick={handleDownload}
+                    className="btn-primary"
+                    disabled={isExporting}
+                  >
+                    <DownloadIcon />
+                    {isExporting ? 'Generating PNG...' : 'Download PNG'}
+                  </button>
+
+                  <button
+                    onClick={handleShareToX}
+                    className="btn-secondary"
+                  >
+                    <ShareIcon />
+                    Share to X
+                  </button>
+                </div>
+
+                <MetadataTerminal 
+                  format={format}
+                  members={members}
+                  layout={layout}
+                  themeKey={themeKey}
+                  stickers={stickers}
+                />
+              </section>
+            </main>
+          </div>
+        );
+      }
+
+      // Background Interactive Particle Canvas Logic
+      function initBackgroundParticles() {
+        const canvas = document.getElementById('bgParticles');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        const particles = [];
+        const colors = [
+          'rgba(255, 0, 102, 0.22)',
+          'rgba(255, 215, 0, 0.18)',
+          'rgba(0, 240, 255, 0.22)',
+          'rgba(168, 85, 247, 0.18)'
+        ];
+
+        class Particle {
+          constructor() {
+            this.x = Math.random() * width;
+            this.y = Math.random() * height;
+            this.vx = (Math.random() - 0.5) * 0.5;
+            this.vy = -(Math.random() * 0.4 + 0.15);
+            this.radius = Math.random() * 10 + 5;
+            this.color = colors[Math.floor(Math.random() * colors.length)];
+          }
+
+          update(mouseX, mouseY) {
+            this.x += this.vx;
+            this.y += this.vy;
+
+            if (mouseX !== undefined && mouseY !== undefined) {
+              const dx = this.x - mouseX;
+              const dy = this.y - mouseY;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist < 180) {
+                const force = (180 - dist) / 180;
+                this.x += (dx / dist) * force * 2.5;
+                this.y += (dy / dist) * force * 2.5;
+              }
+            }
+
+            if (this.y < -this.radius) {
+              this.y = height + this.radius;
+              this.x = Math.random() * width;
+            }
+            if (this.x < -this.radius) this.x = width + this.radius;
+            if (this.x > width + this.radius) this.x = -this.radius;
+          }
+
+          draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = this.color;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+
+        const trail = [];
+        class TrailParticle {
+          constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            this.radius = Math.random() * 6 + 2;
+            this.alpha = 1;
+            this.decay = Math.random() * 0.04 + 0.02;
+            this.vx = (Math.random() - 0.5) * 1;
+            this.vy = (Math.random() - 0.5) * 1;
+            const baseColors = ['255, 0, 102', '0, 240, 255', '255, 215, 0'];
+            this.color = `rgba(${baseColors[Math.floor(Math.random() * baseColors.length)]}, `;
+          }
+
+          update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            this.alpha -= this.decay;
+          }
+
+          draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color + this.alpha + ')';
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = this.color + '0.5)';
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+
+        for (let i = 0; i < 55; i++) {
+          particles.push(new Particle());
+        }
+
+        let mouse = { x: undefined, y: undefined };
+        
+        window.addEventListener('mousemove', (e) => {
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+          if (trail.length < 60) {
+            trail.push(new TrailParticle(e.clientX, e.clientY));
+          }
+        });
+
+        window.addEventListener('touchmove', (e) => {
+          if (e.touches.length > 0) {
+            const touch = e.touches[0];
+            mouse.x = touch.clientX;
+            mouse.y = touch.clientY;
+            if (trail.length < 60) {
+              trail.push(new TrailParticle(touch.clientX, touch.clientY));
+            }
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        });
+
+        function animate() {
+          ctx.clearRect(0, 0, width, height);
+          
+          particles.forEach(p => {
+            p.update(mouse.x, mouse.y);
+            p.draw();
+          });
+
+          for (let i = trail.length - 1; i >= 0; i--) {
+            const p = trail[i];
+            p.update();
+            if (p.alpha <= 0) {
+              trail.splice(i, 1);
+            } else {
+              p.draw();
+            }
+          }
+
+          requestAnimationFrame(animate);
+        }
+
+        animate();
+      }
+
+      // Start animations on script load
+      setTimeout(initBackgroundParticles, 150);
+
+      // Render React components
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
